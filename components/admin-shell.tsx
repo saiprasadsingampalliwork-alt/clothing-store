@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { canAccess, orderCode, paymentLabel, shortDate } from "@/lib/admin";
+import { quietApi, staffToken } from "@/lib/api";
+import { CHAT_READ_EVENT, usePolling } from "@/lib/chat";
 import { allAudiences, allStyles, AUDIENCE_GROUPS, fabricList } from "@/lib/catalog";
 import { formatINR } from "@/lib/money";
 import { useStore, type StaffRole } from "@/lib/store";
@@ -19,6 +21,7 @@ const links = [
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/returns", label: "Returns" },
   { href: "/admin/customers", label: "Customers" },
+  { href: "/admin/messages", label: "Messages" },
   { href: "/admin/coupons", label: "Coupons" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/settings", label: "Settings" },
@@ -29,6 +32,29 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { staff, ready, staffSignOut } = useStore();
   const [menu, setMenu] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const desk = Boolean(ready && staff && canAccess(staff.role, "/admin/messages") && staffToken());
+
+  async function loadUnread() {
+    const { count } = await quietApi<{ count: number }>("/chat/unread");
+    setUnread(count);
+  }
+
+  usePolling(loadUnread, desk ? 15000 : null);
+
+  useEffect(() => {
+    if (!desk) return;
+    const refresh = () => void loadUnread().catch(() => undefined);
+    window.addEventListener(CHAT_READ_EVENT, refresh);
+    return () => window.removeEventListener(CHAT_READ_EVENT, refresh);
+  }, [desk]);
+
+  const badge = (href: string) =>
+    href === "/admin/messages" && desk && unread > 0 ? (
+      <span className="ml-2 inline-grid h-5 min-w-5 place-items-center rounded-full bg-terra px-1.5 align-middle text-[11px] text-cream" aria-label={`${unread} unread`}>
+        {unread}
+      </span>
+    ) : null;
 
   useEffect(() => {
     if (!ready || pathname === "/admin/login" || staff) return;
@@ -68,9 +94,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`block whitespace-nowrap rounded-sm px-3 py-2 text-[14px] ${active ? "bg-[#5b6043] text-[#fbf8f4]" : "text-[#e7e1d4]/90 hover:text-[#fbf8f4]"}`}
+                className={`flex items-center justify-between whitespace-nowrap rounded-sm px-3 py-2 text-[14px] ${active ? "bg-[#5b6043] text-[#fbf8f4]" : "text-[#e7e1d4]/90 hover:text-[#fbf8f4]"}`}
               >
                 {link.label}
+                {badge(link.href)}
               </Link>
             );
           })}
@@ -80,10 +107,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="relative flex h-16 items-center px-4">
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center"
-            aria-label="Open menu"
+            className="relative flex h-11 w-11 items-center justify-center"
+            aria-label={desk && unread > 0 ? `Open menu, ${unread} unread messages` : "Open menu"}
             onClick={() => setMenu(true)}
           >
+            {desk && unread > 0 && <span className="absolute right-1.5 top-2 h-2 w-2 rounded-full bg-terra" />}
             <span className="flex w-5 flex-col gap-1.5">
               <span className="h-px bg-[#2a2925]" />
               <span className="h-px bg-[#2a2925]" />
@@ -117,6 +145,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   style={{ ["--i" as string]: index }}
                 >
                   {link.label}
+                  {badge(link.href)}
                 </Link>
               ))}
             </nav>

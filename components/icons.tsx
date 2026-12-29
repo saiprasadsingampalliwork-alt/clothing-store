@@ -16,7 +16,9 @@ export type IconName =
   | "pin"
   | "home"
   | "check"
-  | "trash";
+  | "trash"
+  | "chat"
+  | "send";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   return (
@@ -116,6 +118,13 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   check: <path d="m5.5 12.5 4.2 4.2 8.8-9.2" />,
+  chat: <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z" />,
+  send: (
+    <>
+      <path d="M4 12 20 4.5 15.5 20l-3.5-6.5L4 12Z" />
+      <path d="m12 13.5 8-9" />
+    </>
+  ),
   trash: (
     <>
       <path d="M5 7.5h14" />

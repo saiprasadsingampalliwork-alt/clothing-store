@@ -5,7 +5,7 @@ export function canAccess(role: StaffRole, path: string) {
   if (path === "/admin/login" || path === "/admin") return true;
   if (role === "Owner") return true;
   const catalog = ["/admin/products", "/admin/fabrics", "/admin/styles", "/admin/coupons"];
-  const desk = ["/admin/orders", "/admin/returns", "/admin/customers", "/admin/reports"];
+  const desk = ["/admin/orders", "/admin/returns", "/admin/customers", "/admin/messages", "/admin/reports"];
   const allowed = role === "Catalog manager" ? catalog : desk;
   return allowed.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }

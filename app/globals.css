@@ -1030,3 +1030,114 @@ a.underline:hover::after {
     transition: none;
   }
 }
+
+/* Chat between shoppers and the studio (components/chat-widget.tsx, components/chat-thread.tsx). */
+.chat-panel {
+  transform-origin: bottom right;
+  animation: chat-panel-in 260ms var(--ease) both;
+}
+
+@keyframes chat-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+.chat-bubble {
+  transform-origin: bottom left;
+  animation: chat-bubble-in 280ms var(--ease) both;
+}
+
+.chat-bubble-mine {
+  transform-origin: bottom right;
+}
+
+@keyframes chat-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+.chat-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-muted);
+  animation: chat-typing 1.2s ease-in-out infinite;
+}
+
+.chat-typing span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.chat-typing span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes chat-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.chat-send svg {
+  transition: transform 200ms var(--ease);
+}
+
+.chat-send:not(:disabled):hover svg {
+  transform: translate(1px, -1px);
+}
+
+.chat-send.is-sending svg {
+  animation: chat-send 700ms ease-in-out infinite;
+}
+
+@keyframes chat-send {
+  50% {
+    transform: translate(3px, -3px);
+  }
+}
+
+.chat-icon {
+  animation: chat-icon-in 240ms var(--ease) both;
+}
+
+@keyframes chat-icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.7);
+  }
+}
+
+.chat-badge {
+  animation: chat-badge-in 420ms var(--ease) both;
+}
+
+@keyframes chat-badge-in {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-panel,
+  .chat-bubble,
+  .chat-typing span,
+  .chat-send.is-sending svg,
+  .chat-icon,
+  .chat-badge {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { ChatWidget } from "@/components/chat-widget";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { MiniCart } from "@/components/mini-cart";
@@ -15,6 +16,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <MiniCart />
       <main className="site-main">{children}</main>
       <Footer />
+      <ChatWidget />
     </>
   );
 }
