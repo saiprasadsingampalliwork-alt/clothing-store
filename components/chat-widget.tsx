@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AssistantPanel } from "@/components/assistant-panel";
 import { ChatBubble, ChatComposer, ChatMessages } from "@/components/chat-thread";
 import { Icon } from "@/components/icons";
 import { customerToken } from "@/lib/api";
-import { hasGuestChat, loadShopperChat, readShopperChat, sendShopperChat, typeShopperChat, usePolling, useTypingSignal, type ChatThread } from "@/lib/chat";
+import { assistantEnabled, hasGuestChat, loadShopperChat, readShopperChat, sendShopperChat, typeShopperChat, usePolling, useTypingSignal, type AssistantTurn, type ChatThread } from "@/lib/chat";
 import { siteContent } from "@/lib/site";
 import { useStore } from "@/lib/store";
 
@@ -15,6 +16,9 @@ export function ChatWidget() {
   const studio = siteContent(settings);
   const identity = ready && user && customerToken() ? user.email : "";
   const [open, setOpen] = useState(false);
+  const [assistant, setAssistant] = useState(false);
+  const [tab, setTab] = useState<"assistant" | "studio">("studio");
+  const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [thread, setThread] = useState<ChatThread | null>(null);
   const [guest, setGuest] = useState(false);
   const [draft, setDraft] = useState("");
@@ -25,6 +29,13 @@ export function ChatWidget() {
   const version = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    void assistantEnabled().then((on) => {
+      setAssistant(on);
+      if (on) setTab("assistant");
+    });
+  }, []);
 
   useEffect(() => {
     version.current += 1;
@@ -48,21 +59,21 @@ export function ChatWidget() {
     `${identity}:${open}`,
   );
 
-  useTypingSignal(draft, open && thread && !sending ? typeShopperChat : null, thread?.id);
+  useTypingSignal(draft, open && tab === "studio" && thread && !sending ? typeShopperChat : null, thread?.id);
 
   const unread = thread?.customerUnread ?? 0;
   const lastAt = thread?.messages[thread.messages.length - 1]?.createdAt;
 
   useEffect(() => {
-    if (!open || !unread || !lastAt) return;
+    if (!open || tab !== "studio" || !unread || !lastAt) return;
     void readShopperChat(lastAt)
       .then(() => setThread((current) => (current ? { ...current, customerUnread: 0 } : current)))
       .catch(() => undefined);
-  }, [open, unread, lastAt]);
+  }, [open, tab, unread, lastAt]);
 
   useEffect(() => {
     if (!open) return;
-    if (window.matchMedia("(pointer: fine)").matches) input.current?.focus();
+    if (tab === "studio" && window.matchMedia("(pointer: fine)").matches) input.current?.focus();
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
@@ -119,6 +130,34 @@ export function ChatWidget() {
               <Icon name="close" />
             </button>
           </header>
+          {assistant && (
+            <div role="tablist" className="grid grid-cols-2 border-b border-line bg-paper text-sm">
+              {(["assistant", "studio"] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`relative h-10 ${tab === id ? "border-b-2 border-terra text-ink" : "text-muted"}`}
+                >
+                  {id === "assistant" ? "Shopping assistant" : "Talk to the studio"}
+                  {id === "studio" && unread > 0 && tab !== "studio" && <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-terra" />}
+                </button>
+              ))}
+            </div>
+          )}
+          {assistant && tab === "assistant" ? (
+            <AssistantPanel
+              turns={turns}
+              setTurns={setTurns}
+              onStudio={() => setTab("studio")}
+              onNavigate={() => {
+                if (!window.matchMedia("(min-width: 640px)").matches) close();
+              }}
+            />
+          ) : (
+            <>
           <ChatMessages
             messages={messages}
             me="customer"
@@ -181,6 +220,8 @@ export function ChatWidget() {
               </div>
             )}
           </ChatComposer>
+            </>
+          )}
         </section>
       )}
       <button

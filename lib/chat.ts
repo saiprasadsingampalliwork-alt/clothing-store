@@ -153,3 +153,21 @@ export function usePolling(tick: () => Promise<unknown>, ms: number | null, key:
     };
   }, [ms, key]);
 }
+
+export type AssistantProduct = { slug: string; name: string; price: number; category: string; image: string; sizes: string[] };
+export type AssistantAction = { type: "add_to_bag"; slug: string; color: string; size: string; label: string } | { type: "go"; href: string; label: string };
+export type AssistantTurn = { role: "user" | "assistant"; content: string; products?: AssistantProduct[]; actions?: AssistantAction[] };
+
+export async function assistantEnabled() {
+  try {
+    return (await quietApi<{ enabled: boolean }>("/assistant/status")).enabled;
+  } catch {
+    return false;
+  }
+}
+
+/** Sends the recent turns; the server keeps nothing. */
+export function askAssistant(turns: AssistantTurn[]) {
+  const messages = turns.slice(-10).map(({ role, content }) => ({ role, content }));
+  return quietApi<{ reply: string; products: AssistantProduct[]; actions: AssistantAction[] }>("/assistant", { method: "POST", body: JSON.stringify({ messages }) });
+}
